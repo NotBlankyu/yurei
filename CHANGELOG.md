@@ -10,6 +10,8 @@ The format is simplified version of [Keep a Changelog](https://keepachangelog.co
 
 ## [Unreleased]
 
+## [1.10.3]
+
 ### Other
 - Turn `scanlators_view` to its own table (`excluded_scanlators`), should improve the app's performance quite a bit.
 
