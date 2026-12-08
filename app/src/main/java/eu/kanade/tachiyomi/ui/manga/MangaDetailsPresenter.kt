@@ -79,11 +79,15 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
@@ -96,6 +100,7 @@ import yokai.domain.chapter.interactor.GetChapter
 import yokai.domain.chapter.interactor.UpdateChapter
 import yokai.domain.history.interactor.GetHistory
 import yokai.domain.library.custom.model.CustomMangaInfo
+import yokai.domain.manga.interactor.GetExcludedScanlators
 import yokai.domain.manga.interactor.GetManga
 import yokai.domain.manga.interactor.UpdateManga
 import yokai.domain.manga.models.MangaUpdate
@@ -127,13 +132,18 @@ class MangaDetailsPresenter(
     private val getTrack: GetTrack by injectLazy()
     private val insertTrack: InsertTrack by injectLazy()
     private val getHistory: GetHistory by injectLazy()
+    private val getExcludedScanlators: GetExcludedScanlators by injectLazy()
 
     private val networkPreferences: NetworkPreferences by injectLazy()
 
-//    private val currentMangaInternal: MutableStateFlow<Manga?> = MutableStateFlow(null)
-//    val currentManga get() = currentMangaInternal.asStateFlow()
+    private val currentMangaInternal: MutableStateFlow<Manga?> = MutableStateFlow(null)
+    val currentManga get() = currentMangaInternal.asStateFlow()
 
+    // FIXME: Migrate to using currentManga
+    @Deprecated("Use currentManga instead")
     lateinit var manga: Manga
+        private set
+    var excludedScanlators: Set<String> = setOf()
     fun isMangaLateInitInitialized() = ::manga.isInitialized
 
     private val customMangaManager: CustomMangaManager by injectLazy()
@@ -188,9 +198,19 @@ class MangaDetailsPresenter(
     override fun onCreate() {
         val controller = view ?: return
 
+        presenterScope.launchIO {
+            currentManga.collect { current ->
+                if (current == null) return@collect
+                manga = current  // FIXME: Remove later
+                current.syncData()
+                setCurrentExcludedScanlators(getExcludedScanlators.await(mangaId))
+            }
+        }
+
         isLockedFromSearch = controller.shouldLockIfNeeded && SecureActivityDelegate.shouldBeLocked()
-        if (!::manga.isInitialized) runBlocking { refreshMangaFromDb() }
-        syncData()
+        if (!::manga.isInitialized) runBlocking {
+            refreshMangaFromDb()  // NOTE: Important that this is called first so this.manga is populated
+        }
 
         presenterScope.launchUI {
             downloadManager.statusFlow()
@@ -206,6 +226,11 @@ class MangaDetailsPresenter(
         }
         presenterScope.launchIO {
             downloadManager.queueState.collectLatest(::onQueueUpdate)
+        }
+        presenterScope.launchIO {
+            getExcludedScanlators.subscribe(mangaId)
+                .distinctUntilChanged()
+                .collect(::setCurrentExcludedScanlators)
         }
 
         runBlocking {
@@ -260,13 +285,20 @@ class MangaDetailsPresenter(
     }
 
     fun setCurrentManga(manga: Manga?) {
-//        currentMangaInternal.update { manga }
-        this.manga = manga!!
+        currentMangaInternal.update { manga }
     }
 
-    // TODO: Use flow to "sync" data instead
+    suspend fun setCurrentExcludedScanlators(scanlators: Set<String>) {
+        this.excludedScanlators = scanlators
+        asyncUpdateMangaAndChapters(true)
+    }
+
     fun syncData() {
-        chapterSort = ChapterSort(manga, chapterFilter, preferences)
+        setCurrentManga(manga)
+    }
+
+    private fun Manga.syncData() {
+        chapterSort = ChapterSort(this, chapterFilter, preferences)
         headerItem.apply {
             isTablet = view?.isTablet == true
             isLocked = isLockedFromSearch
@@ -758,7 +790,7 @@ class MangaDetailsPresenter(
         withUIContext { view?.updateChapters() }
     }
 
-    private fun isScanlatorFiltered() = manga.filtered_scanlators?.isNotEmpty() == true
+    private fun isScanlatorFiltered() = excludedScanlators?.isNotEmpty() == true
 
     fun currentFilters(): String {
         val filtersId = mutableListOf<StringResource?>()
@@ -777,7 +809,6 @@ class MangaDetailsPresenter(
         presenterScope.launchNonCancellableIO {
             val manga = manga
             MangaUtil.setScanlatorFilter(
-                updateManga,
                 manga,
                 if (filteredScanlators.size == allChapterScanlators.size) emptySet() else filteredScanlators
             )

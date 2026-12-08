@@ -10,18 +10,56 @@ The format is simplified version of [Keep a Changelog](https://keepachangelog.co
 
 ## [Unreleased]
 
+### Other
+- Turn `scanlators_view` to its own table (`excluded_scanlators`), should improve the app's performance quite a bit.
+
+## [1.10.2]
+
+### Fixes
+- Use local URI for completed extension downloads (#686) (@pacoa-kdbg)
+- Prevent ClassCastException crashes (#666) (@Guflly)
+- Fix TopAppBar deadlock (@thiago8rocha)
+- Support numeric extension metadata (#685) (@pacoa-kdbg)
+- Use `getMangaUpdate` instead `getMangaDetails`, should fix some crashes when browsing sources
+
+### Other
+- Optimize TopAppBar by reducing recomposition triggers
+- Stop disk from being re-scanned on every recomposition (@thiago8rocha)
+- Update dependency com.squareup.okio:okio to v3.18.2 (#705)
+- Update softprops/action-gh-release action to v3 (#715)
+- Update mikepenz/action-junit-report action to v6 (#714)
+- Update actions/upload-artifact action to v7 (#713)
+- Update actions/checkout action to v7 (#712)
+- Update softprops/action-gh-release action to v3 (#715)
+- Update mikepenz/action-junit-report action to v6 (#714)
+- Update actions/upload-artifact action to v7 (#713)
+- Update actions/checkout action to v7 (#712)
+- Update null2264/actions action
+- Update JDK to v21
+- Use FlexibleAdapter published on MavenCentral instead of JitPack
+
 ## [1.10.1]
+
+### Added
+- Show Live Updates status bar chip during library update
+
+### Changes
+- Enhance FAB interactions and padding adjustments (#618) (@Hiirbaf)
 
 ### Fixes
 - Add missing `memo` column for extension-lib 1.6 (#691) (@mFontecchio)
+- Fix Reader unable to swipe back through a previous chapter that only has 1 page (#642) (@solstxce)
+
+### Translation
+- Update translations from Weblate
+
+### Other
+- Update dependency org.jetbrains.kotlinx:kotlinx-collections-immutable to v0.5.1
+- Update dependency org.jetbrains.kotlinx:kotlinx-coroutines-bom to v1.11.0
 
 ## [1.10.0]
 
 ### Additions
-- Add text/novel reader mode with seamless scroll
-  - New "Text (Novel)" reading mode, auto-selected for text sources
-  - Text preferences: text size, line spacing and text color
-- Rebrand to Yūrei, installable alongside Yōkai
 - Add random library sort
 - Add the ability to save search queries
 - Add toggle to enable/disable hide source on swipe (@Hiirbaf)

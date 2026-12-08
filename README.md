@@ -22,7 +22,7 @@ A free and open source manga and webnovel reader
 [![Yūrei Stable](https://img.shields.io/github/v/release/NotBlankyu/yurei?maxAge=3600&label=Stable&labelColor=06599d&color=043b69&filter=v*)](https://github.com/NotBlankyu/yurei/releases)
 [![Yūrei Nightly](https://img.shields.io/github/v/release/NotBlankyu/yurei?maxAge=3600&label=Nightly&labelColor=2c2c47&color=1c1c39&filter=r*)](https://github.com/NotBlankyu/yurei/releases)
 
-*Requires Android 6.0 or higher.*
+*Requires Android 8.0 or higher.*
 
 ## About Fork
 
